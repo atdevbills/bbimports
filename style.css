@@ -228,3 +228,13 @@ button.add,.card .order.off{margin:auto 0 0;font-size:14px;line-height:1.2;paddi
 #cartList li strong{font-size:14px}
 #cartList .qty{width:100%;justify-content:flex-end}
 #cartTotal{font-size:18px}
+/* ===== floating bottom bar ===== */
+.bar{position:fixed;left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom));z-index:20;width:min(460px,calc(100% - 16px));display:flex;padding:6px;background:var(--surface);border:1px solid var(--line2);border-radius:22px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.bar>*{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0;border:0;border-radius:16px;background:none;color:var(--mute);font-size:11px;font-weight:600;line-height:1.2;text-decoration:none}
+.bar>.on{color:var(--accent-text);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.bar svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#fWa svg,#fTt svg{fill:currentColor;stroke:none}
+.bar #count{top:0;right:calc(50% - 22px);background:var(--accent);color:var(--accent-ink)}
+#toast{bottom:calc(88px + env(safe-area-inset-bottom))}
+.bar{border-radius:999px;padding:5px;bottom:max(14px,env(safe-area-inset-bottom));width:min(400px,calc(100% - 32px));background:color-mix(in srgb,var(--surface) 72%,transparent);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%)}
+.bar>*{border-radius:999px}
