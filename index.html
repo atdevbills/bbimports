@@ -15,6 +15,26 @@
 header .brand{margin-right:auto}
 .head-actions{order:0}
 a.btn.alt{display:inline-flex;align-items:center;gap:8px;margin-left:8px;background:none;color:var(--fg);border:1px solid var(--line2)}
+.ph>img,#avBox .av,.thumbs img{cursor:pointer}
+.thumbs button{border:0;padding:0;background:none}
+#cartList img{cursor:pointer}
+#view,#pic{border:0;padding:0;background:var(--bg);color:var(--fg)}
+#view{width:min(480px,100%);max-height:92dvh;margin:auto auto 0;border-radius:26px 26px 0 0}
+@media(min-width:700px){#view{margin:auto;border-radius:26px}}
+#view::backdrop,#pic::backdrop{background:rgba(0,0,0,.6)}
+#viewClose{position:absolute;right:22px;top:22px;width:36px;height:36px;border:0;border-radius:50%;background:rgba(0,0,0,.55);color:#fff}
+#viewImg{display:block;width:calc(100% - 24px);margin:12px;aspect-ratio:1;object-fit:contain;border-radius:18px;background:var(--surface)}
+.info{padding:0 18px 8px}
+.info h3{font-size:20px}
+.info p{margin:8px 0 0;color:var(--mute);white-space:pre-line}
+.info .price{margin-top:4px;color:var(--accent-text);font-size:19px}
+.buy{position:sticky;bottom:0;display:flex;gap:10px;padding:12px 18px calc(14px + env(safe-area-inset-bottom));background:var(--bg)}
+.buy button{border-radius:999px;font-weight:600}
+#viewAdd{flex:1;padding:14px;border:0;background:var(--accent);color:var(--accent-ink)}
+#viewAdd:disabled{background:var(--line);color:var(--mute)}
+#viewShare{width:52px;display:grid;place-items:center;border:1px solid var(--line2);background:none}
+#pic{width:min(86vw,420px);background:none}
+#pic img{display:block;width:100%;aspect-ratio:1;border-radius:50%;object-fit:cover}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <title>Beyond Border Imports</title>
@@ -90,6 +110,13 @@ a.btn.alt{display:inline-flex;align-items:center;gap:8px;margin-left:8px;backgro
     <p><button id="cartClear" class="pill">Clear cart</button></p>
   </div>
 </dialog>
+<dialog id="view" aria-labelledby="viewName">
+  <button id="viewClose" aria-label="Close">✕</button>
+  <img id="viewImg" alt="">
+  <div class="info"><h3 id="viewName"></h3><p class="price" id="viewPrice"></p><p id="viewDesc"></p></div>
+  <div class="buy"><button id="viewAdd"></button><button id="viewShare" aria-label="Share"></button></div>
+</dialog>
+<dialog id="pic" aria-label="Profile picture"><img id="picImg" alt="Beyond Border Imports"></dialog>
 <div id="toast" role="status"></div>
 <script src="app.js"></script>
 <script src="cart.js"></script>
@@ -98,7 +125,7 @@ let liked = []; try { liked = JSON.parse(localStorage.liked || "[]"); } catch (e
 const HEART = '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3 5 6.5 5c2 0 3.5 1.1 5.5 3 2-1.9 3.5-3 5.5-3 3.5 0 5.3 3.6 4 6.8C19.5 16.400 12 21 12 21z"/></svg>';
 
 const SHARE_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13"/></svg>';
-function toast(t) { const e = $("toast"); e.textContent = t; e.classList.add("show"); setTimeout(() => e.classList.remove("show"), 2200); }
+function toast(t) { const e = $("toast"); ($("view").open ? $("view") : document.body).append(e); e.textContent = t; e.classList.add("show"); setTimeout(() => e.classList.remove("show"), 2200); }
 async function share(x) {                // phone: opens the share sheet. Otherwise copies the link
   const url = location.origin + location.pathname + "#p-" + x.id;
   const data = { title: x.name, text: x.name + (x.price ? " - " + x.price : "") + " | Beyond Border Imports", url };
@@ -126,9 +153,39 @@ function card(x) {
   kids[0] = h("div", { className: "top" }, kids[0], sh);
   const tag = !x.out_of_stock && x.pre_order ? "Pre-order" : "";
   const ph = h("div", { className: "ph" + (x.out_of_stock ? " out" : "") }, h("img", { src: x.image_url, alt: x.name, loading: "lazy" }));
+  ph.querySelector("img").onclick = () => openSheet(x.id);
   if (tag) ph.append(h("span", { className: "badge", textContent: tag }));
   return h("div", { className: "card", id: "p-" + x.id }, ph, h("div", { className: "b" }, ...kids));
 }
+
+let AV = "";                              // profile picture address
+
+let fromCart = false;
+function openSheet(id, inCart = false) {   // one product in a slide-up sheet
+  const x = ALL.find(p => p.id === id);
+  if (!x) return;
+  fromCart = inCart;
+  $("viewImg").src = x.image_url; $("viewImg").alt = x.name;
+  $("viewName").textContent = x.name;
+  $("viewPrice").textContent = x.price || "";
+  $("viewDesc").textContent = x.description || "";
+  $("viewAdd").disabled = !!x.out_of_stock;
+  $("viewAdd").textContent = x.out_of_stock ? "Out of stock" : x.pre_order ? "Pre-order: add to cart" : "Add to cart";
+  $("viewAdd").onclick = () => { setQty(x.id, (cart[x.id] || 0) + 1); toast("Added to cart"); };
+  $("viewShare").innerHTML = SHARE_ICON; $("viewShare").onclick = () => share(x);
+  $("view").showModal();
+  $("view").scrollTop = 0;
+}
+$("viewClose").onclick = () => $("view").close();
+$("view").onclose = () => { if (fromCart) $("cartBtn").click(); };
+$("cartList").addEventListener("click", e => {   // tap a picture in the cart
+  if (e.target.tagName !== "IMG") return;
+  const x = ALL.find(p => p.image_url === e.target.getAttribute("src"));
+  if (!x) return;
+  $("cart").close();
+  openSheet(x.id, true);
+});
+$("pic").onclick = () => $("pic").close();
 
 function drawProducts() {                 // applies the search box + category filter
   const q = $("q").value.trim().toLowerCase();
@@ -174,9 +231,11 @@ async function load() {
   $("avBox").replaceChildren(me.avatar_url ? h("img", { className: "av", src: me.avatar_url, alt: name }) : h("div", { className: "av", textContent: name[0] }));
   if (me.whatsapp) { $("fWa").href = "https://wa.me/" + me.whatsapp.replace(/\D/g, "") + "?text=" + encodeURIComponent("Hello, I saw your products on your website."); $("fWa").hidden = false; }
   if (me.tiktok) { $("fTt").href = me.tiktok; $("fTt").hidden = false; }
+  AV = me.avatar_url || "";
+  if (AV) $("avBox").firstChild.onclick = () => { $("picImg").src = AV; $("pic").showModal(); };
   if (location.hash.startsWith("#p-")) setTimeout(() => { const el = document.getElementById(location.hash.slice(1)); el && el.scrollIntoView(); }, 100);
   if (me.whatsapp) { $("aWa").href = "https://wa.me/" + me.whatsapp.replace(/\D/g, ""); $("aWa").hidden = false; }
-  $("thumbs").replaceChildren(...products.map(x => h("img", { src: x.image_url, alt: x.name, loading: "lazy" })));
+  $("thumbs").replaceChildren(...products.map(x => h("button", { ariaLabel: "View " + x.name, onclick: () => openSheet(x.id) }, h("img", { src: x.image_url, alt: x.name, loading: "lazy" }))));
 }
 load();
 </script>
